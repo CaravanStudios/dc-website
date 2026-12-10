@@ -76,6 +76,9 @@ interface GoogleMapStateType {
   mapInfo: MapInfoResponse;
   // Whether there is data for map to render.
   shouldShowMap: boolean;
+  // Whether the user clicked "Show map". Each map draw is billed by Google,
+  // so the map is drawn only after a click (bots do not click).
+  mapRequested: boolean;
   geoJson: object;
 }
 
@@ -204,6 +207,7 @@ export class GoogleMap extends React.Component<
         coordinateSequenceSet: [],
       },
       shouldShowMap: false,
+      mapRequested: false,
       geoJson: null,
     };
   }
@@ -211,6 +215,17 @@ export class GoogleMap extends React.Component<
   render(): JSX.Element {
     if (globalThis.disableGoogleMaps || !this.state.shouldShowMap) {
       return null;
+    }
+    if (!this.state.mapRequested) {
+      return (
+        <button
+          type="button"
+          className="btn btn-sm btn-light"
+          onClick={(): void => this.setState({ mapRequested: true })}
+        >
+          Show map
+        </button>
+      );
     }
     return <div className="map-container" ref={this.div}></div>;
   }
@@ -237,7 +252,11 @@ export class GoogleMap extends React.Component<
   }
 
   componentDidUpdate(): void {
-    if (!this.state.shouldShowMap || !this.div.current) {
+    if (
+      !this.state.shouldShowMap ||
+      !this.state.mapRequested ||
+      !this.div.current
+    ) {
       return;
     }
 
