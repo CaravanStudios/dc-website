@@ -15,29 +15,34 @@
 
 
 # Convenience script for updating git submodules
-# This will sync each submodule with the latest master branch from datacommonsorg
-# 
+# Each submodule is synced with the latest master branch from datacommonsorg.
+# Submodules without a datacommonsorg remote (custom ones) are synced with
+# 'origin' and the branch set in .gitmodules (default: master).
+#
 # Requires: git to be installed
 #
 # Usage: ./scripts/update_git_submodules.sh from root directory
+#
+# After it runs, commit the new submodule commits (e.g. git add mixer import).
 
 
-# Helper function to pull latest master branch from datacommonsorg remote
+# Helper function to pull the latest branch for the current submodule.
+# Uses $name and $toplevel, set by 'git submodule foreach'.
 pull_upstream_master() {
   # Find the name of the remote associated with the datacommonsorg repo for the current submodule
   # If there are multiple remotes with 'datacommonsorg' in their URL, pick the first one
   upstream_remote=$(git remote -v | awk '/datacommonsorg/ && /\(push\)/ {print $1; exit}')
+  branch=master
   if [ -z "$upstream_remote" ]; then
-    echo "No remote found with 'datacommonsorg' in its URL."
-    return 0
+    upstream_remote=origin
+    branch=$(git config -f "$toplevel/.gitmodules" "submodule.$name.branch" || echo master)
   fi
-  echo "Remote for submodule is '${upstream_remote}'"
-
-  # Pull from master branch of datacommonsorg remote
-  git pull $upstream_remote master
+  echo "Pulling '${branch}' from remote '${upstream_remote}'"
+  git pull "$upstream_remote" "$branch"
 }
 export -f pull_upstream_master
 
-# Update submodules
-git submodule foreach 'bash -c pull_upstream_master'
+# Init submodules first: 'git submodule update' checks out the commits stored
+# in this repo, so running it after the pull would undo the pull.
 git submodule update --init --recursive
+git submodule foreach 'bash -c pull_upstream_master'
