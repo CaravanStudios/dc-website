@@ -14,8 +14,15 @@ EXTENDED_TEMPLATES = os.path.join(os.path.dirname(__file__), 'templates')
 
 
 def parse_domains(value):
-  """Parse TRUSTED_DOMAINS env: "a.com,b.com" or "['a.com', 'b.com']"."""
-  return [d.lower() for d in re.findall(r"[^\s,\[\]'\"]+", value or '')]
+  """Parse TRUSTED_DOMAINS env: "a.com,b.com" or "['a.com', 'b.com']".
+
+  Entries may be URLs ("https://a.com/"); only the host[:port] is kept, to
+  match request.host.
+  """
+  return [
+      re.sub(r'^[a-z][a-z0-9+.-]*://', '', d.lower()).split('/')[0]
+      for d in re.findall(r"[^\s,\[\]'\"]+", value or '')
+  ]
 
 
 def create_app():
